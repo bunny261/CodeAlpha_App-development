@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flashcard Quiz App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      background-color: #f4f4f4; margin: 0; padding: 20px;
+    }
+    .container {
+      max-width: 400px; width: 100%;
+      background: white; padding: 20px; border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .flashcard {
+      min-height: 100px; padding: 20px; border: 2px solid #ddd;
+      border-radius: 8px; background: #fafafa; margin-bottom: 20px;
+    }
+    .controls, .manage {
+      display: flex; justify-content: center; gap: 10px; margin-top: 10px;
+    }
+    button {
+      padding: 8px 14px; border: none; border-radius: 6px;
+      background: #007BFF; color: white; cursor: pointer;
+    }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    form {
+      display: flex; flex-direction: column; gap: 10px; margin-top: 10px;
+    }
+    input, textarea {
+      padding: 8px; border: 1px solid #ccc; border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Flashcards (<span id="count">0</span>)</h2>
+  <div class="flashcard" id="flashcard">No cards yet. Add one!</div>
+
+  <div class="controls">
+    <button id="prevBtn">Previous</button>
+    <button id="showBtn">Show Answer</button>
+    <button id="nextBtn">Next</button>
+  </div>
+
+  <div class="manage">
+    <button id="addBtn">Add</button>
+    <button id="editBtn">Edit</button>
+    <button id="deleteBtn">Delete</button>
+  </div>
+
+  <form id="cardForm" style="display:none;">
+    <input type="text" id="question" placeholder="Question" required />
+    <textarea id="answer" placeholder="Answer" required></textarea>
+    <div>
+      <button type="submit">Save</button>
+      <button type="button" id="cancelBtn">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  let cards = JSON.parse(localStorage.getItem('flashcards') || '[]');
+  let currentIndex = 0;
+  let showAnswer = false;
+  let editingIndex = null;
+
+  const flashcardEl = document.getElementById('flashcard');
+  const countEl = document.getElementById('count');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const showBtn = document.getElementById('showBtn');
+  const addBtn = document.getElementById('addBtn');
+  const editBtn = document.getElementById('editBtn');
+  const deleteBtn = document.getElementById('deleteBtn');
+  const form = document.getElementById('cardForm');
+  const qInput = document.getElementById('question');
+  const aInput = document.getElementById('answer');
+  const cancelBtn = document.getElementById('cancelBtn');
+
+  function saveCards() {
+    localStorage.setItem('flashcards', JSON.stringify(cards));
+  }
+
+  function updateUI() {
+    countEl.textContent = cards.length;
+    if (cards.length === 0) {
+      flashcardEl.textContent = "No cards yet. Add one!";
+      prevBtn.disabled = nextBtn.disabled = showBtn.disabled = editBtn.disabled = deleteBtn.disabled = true;
+      return;
+    }
+    prevBtn.disabled = currentIndex === 0;
+    nextBtn.disabled = currentIndex === cards.length - 1;
+    showBtn.disabled = false;
+    editBtn.disabled = deleteBtn.disabled = false;
+
+    const card = cards[currentIndex];
+    flashcardEl.textContent = showAnswer ? card.answer : card.question;
+  }
+
+  function toggleAnswer() {
+    if (cards.length === 0) return;
+    showAnswer = !showAnswer;
+    updateUI();
+  }
+
+  function changeCard(step) {
+    if (cards.length === 0) return;
+    currentIndex = Math.min(Math.max(currentIndex + step, 0), cards.length - 1);
+    showAnswer = false;
+    updateUI();
+  }
+
+  function showForm(editing = false) {
+    form.style.display = 'block';
+    addBtn.disabled = editBtn.disabled = deleteBtn.disabled = true;
+    if (editing) {
+      const card = cards[currentIndex];
+      qInput.value = card.question;
+      aInput.value = card.answer;
+    } else {
+      qInput.value = '';
+      aInput.value = '';
+    }
+  }
+
+  function hideForm() {
+    form.style.display = 'none';
+    addBtn.disabled = editBtn.disabled = deleteBtn.disabled = false;
+  }
+
+  prevBtn.addEventListener('click', () => changeCard(-1));
+  nextBtn.addEventListener('click', () => changeCard(1));
+  showBtn.addEventListener('click', toggleAnswer);
+  addBtn.addEventListener('click', () => { editingIndex = null; showForm(false); });
+  editBtn.addEventListener('click', () => { editingIndex = currentIndex; showForm(true); });
+  deleteBtn.addEventListener('click', () => {
+    if (cards.length && confirm('Delete this card?')) {
+      cards.splice(currentIndex, 1);
+      currentIndex = Math.min(currentIndex, cards.length - 1);
+      saveCards();
+      updateUI();
+    }
+  });
+  cancelBtn.addEventListener('click', hideForm);
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const question = qInput.value.trim();
+    const answer = aInput.value.trim();
+    if (!question || !answer) return alert('Both fields are required');
+
+    if (editingIndex !== null) {
+      cards[editingIndex] = { question, answer };
+    } else {
+      cards.push({ question, answer });
+      currentIndex = cards.length - 1;
+    }
+    saveCards();
+    hideForm();
+    showAnswer = false;
+    updateUI();
+  });
+
+  updateUI();
+</script>
+</body>
+</html>

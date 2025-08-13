@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fitness Tracker App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f8f9fa;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .container {
+      max-width: 500px;
+      width: 100%;
+      background: white;
+      padding: 20px;
+      margin: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    h2, h3 {
+      text-align: center;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .progress-container {
+      margin-top: 15px;
+    }
+    .progress-bar {
+      background: #ddd;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 5px 0;
+    }
+    .progress {
+      background: #28a745;
+      height: 20px;
+      text-align: center;
+      color: white;
+      font-size: 0.8rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Fitness Tracker</h2>
+
+    <!-- Add Activity Form -->
+    <h3>Log Activity</h3>
+    <select id="activityType">
+      <option value="Steps">Steps</option>
+      <option value="Workout">Workout</option>
+      <option value="Calories">Calories</option>
+    </select>
+    <input type="number" id="amount" placeholder="Enter amount" />
+    <input type="date" id="date" />
+    <button id="addActivityBtn">Add Activity</button>
+
+    <!-- Dashboard -->
+    <h3>Dashboard</h3>
+    <div class="progress-container">
+      <div>Steps Goal: 10,000</div>
+      <div class="progress-bar"><div id="stepsProgress" class="progress" style="width:0%">0%</div></div>
+      <div>Workout Goal: 60 mins</div>
+      <div class="progress-bar"><div id="workoutProgress" class="progress" style="width:0%">0%</div></div>
+      <div>Calories Goal: 2000 kcal</div>
+      <div class="progress-bar"><div id="caloriesProgress" class="progress" style="width:0%">0%</div></div>
+    </div>
+
+    <!-- Activity Table -->
+    <h3>Activity Log</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="activityTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const activityTypeEl = document.getElementById('activityType');
+    const amountEl = document.getElementById('amount');
+    const dateEl = document.getElementById('date');
+    const addActivityBtn = document.getElementById('addActivityBtn');
+    const activityTable = document.getElementById('activityTable');
+
+    const stepsProgressEl = document.getElementById('stepsProgress');
+    const workoutProgressEl = document.getElementById('workoutProgress');
+    const caloriesProgressEl = document.getElementById('caloriesProgress');
+
+    let activities = JSON.parse(localStorage.getItem('fitnessData') || '[]');
+
+    function saveData() {
+      localStorage.setItem('fitnessData', JSON.stringify(activities));
+    }
+
+    function renderTable() {
+      activityTable.innerHTML = '';
+      activities.forEach(act => {
+        const row = `<tr>
+          <td>${act.date}</td>
+          <td>${act.type}</td>
+          <td>${act.amount}</td>
+        </tr>`;
+        activityTable.innerHTML += row;
+      });
+    }
+
+    function updateDashboard() {
+      let totalSteps = 0, totalWorkout = 0, totalCalories = 0;
+
+      const today = new Date().toISOString().split('T')[0];
+      const todayActivities = activities.filter(a => a.date === today);
+
+      todayActivities.forEach(a => {
+        if (a.type === 'Steps') totalSteps += Number(a.amount);
+        if (a.type === 'Workout') totalWorkout += Number(a.amount);
+        if (a.type === 'Calories') totalCalories += Number(a.amount);
+      });
+
+      let stepsPercent = Math.min((totalSteps / 10000) * 100, 100);
+      let workoutPercent = Math.min((totalWorkout / 60) * 100, 100);
+      let caloriesPercent = Math.min((totalCalories / 2000) * 100, 100);
+
+      stepsProgressEl.style.width = stepsPercent + '%';
+      stepsProgressEl.textContent = Math.floor(stepsPercent) + '%';
+
+      workoutProgressEl.style.width = workoutPercent + '%';
+      workoutProgressEl.textContent = Math.floor(workoutPercent) + '%';
+
+      caloriesProgressEl.style.width = caloriesPercent + '%';
+      caloriesProgressEl.textContent = Math.floor(caloriesPercent) + '%';
+    }
+
+    addActivityBtn.onclick = () => {
+      const type = activityTypeEl.value;
+      const amount = amountEl.value;
+      const date = dateEl.value || new Date().toISOString().split('T')[0];
+
+      if (!amount || amount <= 0) {
+        alert('Please enter a valid amount.');
+        return;
+      }
+
+      activities.push({ type, amount, date });
+      saveData();
+      renderTable();
+      updateDashboard();
+
+      amountEl.value = '';
+      dateEl.value = '';
+    };
+
+    renderTable();
+    updateDashboard();
+  </script>
+</body>
+</html>
